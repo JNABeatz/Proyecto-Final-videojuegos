@@ -67,6 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "Proyecto-Final-videojuegos.slnx",
     "dotnet.enableWorkspaceBasedDevelopment": false
 }
