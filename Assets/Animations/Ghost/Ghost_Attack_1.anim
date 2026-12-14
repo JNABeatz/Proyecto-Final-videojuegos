@@ -6,7 +6,7 @@ AnimationClip:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Ghost_Walk_To_Player
+  m_Name: Ghost_Attack_1
   serializedVersion: 8
   m_Legacy: 0
   m_Compressed: 0
@@ -21,17 +21,19 @@ AnimationClip:
   - serializedVersion: 2
     curve:
     - time: 0
-      value: {fileID: 8569975843478902279, guid: 78c3fb43db85fe44f946f1f7eb54ba76, type: 3}
-    - time: 0.16666667
-      value: {fileID: 3874719742686918340, guid: 31958bc29b2b0df4f9aaade3f30e5dc1, type: 3}
-    - time: 0.33333334
-      value: {fileID: -1205373495093457778, guid: b9cad9984b016854dbd0d9c66fd3ff60, type: 3}
+      value: {fileID: 2316687545718967066, guid: bb956be4f3e5cd04d8c5bf913407c626, type: 3}
+    - time: 0.14285715
+      value: {fileID: -8199187696827832725, guid: 8c57128e5e11c70468ddb72005ddabc2, type: 3}
+    - time: 0.2857143
+      value: {fileID: -6263297834350779454, guid: d0f4120f1d778a74f8f9c20be627e5ac, type: 3}
+    - time: 0.42857143
+      value: {fileID: 8098196788523030886, guid: b724fc93da219da48a8beae366bf38f4, type: 3}
     attribute: m_Sprite
     path: 
     classID: 212
     script: {fileID: 0}
     flags: 2
-  m_SampleRate: 6
+  m_SampleRate: 7
   m_WrapMode: 0
   m_Bounds:
     m_Center: {x: 0, y: 0, z: 0}
@@ -49,15 +51,16 @@ AnimationClip:
       isSerializeReferenceCurve: 0
       metaData: 0
     pptrCurveMapping:
-    - {fileID: 8569975843478902279, guid: 78c3fb43db85fe44f946f1f7eb54ba76, type: 3}
-    - {fileID: 3874719742686918340, guid: 31958bc29b2b0df4f9aaade3f30e5dc1, type: 3}
-    - {fileID: -1205373495093457778, guid: b9cad9984b016854dbd0d9c66fd3ff60, type: 3}
+    - {fileID: 2316687545718967066, guid: bb956be4f3e5cd04d8c5bf913407c626, type: 3}
+    - {fileID: -8199187696827832725, guid: 8c57128e5e11c70468ddb72005ddabc2, type: 3}
+    - {fileID: -6263297834350779454, guid: d0f4120f1d778a74f8f9c20be627e5ac, type: 3}
+    - {fileID: 8098196788523030886, guid: b724fc93da219da48a8beae366bf38f4, type: 3}
   m_AnimationClipSettings:
     serializedVersion: 2
     m_AdditiveReferencePoseClip: {fileID: 0}
     m_AdditiveReferencePoseTime: 0
     m_StartTime: 0
-    m_StopTime: 0.5
+    m_StopTime: 0.5714286
     m_OrientationOffsetY: 0
     m_Level: 0
     m_CycleOffset: 0
