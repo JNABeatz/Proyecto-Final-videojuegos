@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 4b6e9b159f75f124688c2ebded8c74c4
+guid: 4788897c15c8d454d9017cb9ae095740
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8205363060177494561
-    second: Ghost_Idle_2_0
+      213: 6346744492201061850
+    second: Chomp_Hit_2_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -128,7 +128,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Ghost_Idle_2_0
+      name: Chomp_Hit_2_0
       rect:
         serializedVersion: 2
         x: 0
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: fdd120945c1b02e80800000000000000
-      internalID: -8205363060177494561
+      spriteID: addafc93d7a241850800000000000000
+      internalID: 6346744492201061850
       vertices: []
       indices: 
       edges: []
@@ -163,7 +163,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Ghost_Idle_2_0: -8205363060177494561
+      Chomp_Hit_2_0: 6346744492201061850
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

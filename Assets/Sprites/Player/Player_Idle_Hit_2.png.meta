@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 8603ae43f93ea534da4003db7371aaae
+guid: 427009d4b25b6504bb92417fabe24e6f
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 8930277250182774211
-    second: Player_Attack_Jumping_3_0
+      213: 766395575805027028
+    second: Player_Idle_Hit_2_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -51,7 +51,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 100
+  spritePixelsToUnits: 50
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -128,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Player_Attack_Jumping_3_0
+      name: Player_Idle_Hit_2_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 1728
-        height: 2304
+        width: 864
+        height: 1152
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -143,8 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 3cd75ea28d7beeb70800000000000000
-      internalID: 8930277250182774211
+      spriteID: 4d22a4537b8c2aa00800000000000000
+      internalID: 766395575805027028
       vertices: []
       indices: 
       edges: []
@@ -163,7 +163,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Player_Attack_Jumping_3_0: 8930277250182774211
+      Player_Idle_Hit_2_0: 766395575805027028
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
