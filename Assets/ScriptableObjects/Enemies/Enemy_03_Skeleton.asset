@@ -10,10 +10,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0e21df8da99427f16ae8002ac98b21ea, type: 3}
-  m_Name: Enemy_02_Skeleton
+  m_Name: Enemy_03_Skeleton
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   enemyName: Skeleton
   enemyPrefab: {fileID: 6879250558682750274, guid: 9618ba2c08f18cd44b0af3879dda6901, type: 3}
-  maxHP: 25
-  attackDamage: 5
-  coinReward: 15
+  maxHP: 36
+  minAttackDamage: 4
+  maxAttackDamage: 6
+  coinReward: 24
+  minHeavyDamage: 7
+  maxHeavyDamage: 8
+  heavyAttackChance: 0.2
+  healAmount: 10
+  maxHealsPerBattle: 1
+  healWhenBelowHPPercent: 0.5
+  battleBackground: {fileID: -5204657722025791580, guid: dd96fb982089df14a81c699d0be5a9a4, type: 3}
+  spawnYOffset: 0.52
+  attackTrigger: Attack
+  heavyAttackTrigger: Attack

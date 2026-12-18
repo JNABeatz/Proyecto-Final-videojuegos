@@ -434,7 +434,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 534235652}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e881bc16c7f5567a88e6943a62aea212, type: 3}
   m_Name: 
@@ -454,7 +454,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleManager
   enemySpawnPoint: {fileID: 1226245318}
   playerAnimator: {fileID: 979361581}
-  turnDelay: 0.7
+  lowHealthThreshold: 0.3
+  attackWindupDelay: 0.35
+  afterHitDelay: 0.65
+  beforeEnemyTurnDelay: 0.45
+  deathDelay: 1.1
 --- !u!114 &534235655
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -467,14 +471,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 898e041e8c0bcd9daa03bfd4e438ad1b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RunManager
-  initialMaxHP: 30
-  initialAttackDamage: 6
+  startRunOnStart: 0
+  initialMaxHP: 35
+  initialAttackDamage: 7
+  damageVariance: 1
+  heavyAttackMultiplier: 2.2
   initialCoins: 0
   initialPotions: 2
-  initialHealAmount: 12
+  initialHealAmount: 15
+  maxFury: 3
   enemies:
   - {fileID: 11400000, guid: 7f6de355f46ac33a28fa3f39d54da68c, type: 2}
+  - {fileID: 11400000, guid: 6914300d3623a63248aa27a6816cf401, type: 2}
   - {fileID: 11400000, guid: 1710b59afcd802782983f6f829ec52bc, type: 2}
+  - {fileID: 11400000, guid: ecda014b200d24eebb5904c2bff3cd79, type: 2}
+  - {fileID: 11400000, guid: da8740f47f4c24a1cbee5b9081590ffa, type: 2}
   battleManager: {fileID: 534235654}
 --- !u!4 &534235656
 Transform:
@@ -579,6 +590,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 130793995494003958, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+    - target: {fileID: 182007028369287111, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -2856887903150898238, guid: 561617d948870fd4a8466252f07b5ef6, type: 2}
     - target: {fileID: 411934470352832778, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0
@@ -587,14 +606,26 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 480161264514507420, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -2856887903150898238, guid: 561617d948870fd4a8466252f07b5ef6, type: 2}
     - target: {fileID: 540416351036872259, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 1933543705733187687, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -2856887903150898238, guid: 561617d948870fd4a8466252f07b5ef6, type: 2}
     - target: {fileID: 2893322436175706919, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2894196792048960338, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -2856887903150898238, guid: 561617d948870fd4a8466252f07b5ef6, type: 2}
     - target: {fileID: 3523117949917955464, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
       propertyPath: m_IsActive
       value: 1
@@ -607,6 +638,26 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4791260685435987829, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -2856887903150898238, guid: 561617d948870fd4a8466252f07b5ef6, type: 2}
+    - target: {fileID: 5285107085204743929, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -2856887903150898238, guid: 561617d948870fd4a8466252f07b5ef6, type: 2}
+    - target: {fileID: 5942310614317225937, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -2856887903150898238, guid: 561617d948870fd4a8466252f07b5ef6, type: 2}
+    - target: {fileID: 7247537751026526981, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -2856887903150898238, guid: 561617d948870fd4a8466252f07b5ef6, type: 2}
+    - target: {fileID: 7566371634165369595, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
+      propertyPath: battleManager
+      value: 
+      objectReference: {fileID: 534235654}
     - target: {fileID: 8055676036325682842, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
       propertyPath: m_IsActive
       value: 0
@@ -623,6 +674,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: UI_Canvas
       objectReference: {fileID: 0}
+    - target: {fileID: 9172695676778933268, guid: 821fc74d673d7f748baa8a5f62f4f28e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: -2856887903150898238, guid: 561617d948870fd4a8466252f07b5ef6, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -99,9 +99,8 @@ public class UIManager : MonoBehaviour
             battleManager.OnGameOver += ShowGameOver;
             battleManager.OnRunVictory += ShowVictory;
 
-            // [SPRINT 2 JUAN] Descomentar estas 2 líneas cuando Juan suba Furor y CombatLog:
-            // battleManager.OnFuryChanged += UpdateFuryBar;
-            // battleManager.OnCombatLog += AddCombatLog;
+            battleManager.OnFuryChanged += UpdateFuryBar;
+            battleManager.OnCombatLog += AddCombatLog;
 
             isPlayerTurn = battleManager.State == BattleState.PlayerTurn;
         }
@@ -132,9 +131,8 @@ public class UIManager : MonoBehaviour
             battleManager.OnGameOver -= ShowGameOver;
             battleManager.OnRunVictory -= ShowVictory;
 
-            // [SPRINT 2 JUAN] Descomentar al activar los eventos de arriba:
-            // battleManager.OnFuryChanged -= UpdateFuryBar;
-            // battleManager.OnCombatLog -= AddCombatLog;
+            battleManager.OnFuryChanged -= UpdateFuryBar;
+            battleManager.OnCombatLog -= AddCombatLog;
         }
 
         if (shopManager != null)
@@ -146,11 +144,10 @@ public class UIManager : MonoBehaviour
         ClearCombatLog();
         UpdateFuryBar(0, 3);
         ShowHUD();
+        AddCombatLog("¡Comienza la aventura!");
 
         if (RunManager.Instance != null)
             RunManager.Instance.ResetRun();
-
-        AddCombatLog("¡Comienza la aventura!");
     }
 
     private void HandleQuitGame()
@@ -173,9 +170,7 @@ public class UIManager : MonoBehaviour
     {
         if (battleManager == null) return;
 
-        // [SPRINT 2 JUAN] Descomentar cuando exista OnHeavyAttackButton en BattleManager:
-        // battleManager.OnHeavyAttackButton();
-        Debug.Log("Ataque Fuerte pulsado (pendiente de conectar con BattleManager Sprint 2).");
+        battleManager.OnHeavyAttackButton();
     }
 
     private void HandleHealClicked()
@@ -286,9 +281,7 @@ public class UIManager : MonoBehaviour
     {
         bool hasPotions = RunManager.Instance != null && RunManager.Instance.Potions > 0;
 
-        // [SPRINT 2 JUAN] Cuando Juan suba HasFullFury, cambia la línea siguiente por:
-        // bool canHeavyAttack = isPlayerTurn && RunManager.Instance != null && RunManager.Instance.HasFullFury;
-        bool canHeavyAttack = isPlayerTurn && isFuryFull;
+        bool canHeavyAttack = isPlayerTurn && RunManager.Instance != null && RunManager.Instance.HasFullFury;
 
         if (attackButton != null)
             attackButton.interactable = isPlayerTurn;

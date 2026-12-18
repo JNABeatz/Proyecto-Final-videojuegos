@@ -221,15 +221,11 @@ public class ShopManager : MonoBehaviour
                 break;
 
             case ShopUpgradeType.HealAmount:
-                // [SPRINT 2 JUAN] Descomentar cuando exista UpgradeHealAmount en RunManager:
-                // RunManager.Instance.UpgradeHealAmount(offer.value);
-                Debug.Log($"[Pendiente Sprint 2] +{offer.value} potencia de curación.");
+                RunManager.Instance.UpgradeHealAmount(offer.value);
                 break;
 
             case ShopUpgradeType.FullHeal:
-                // [SPRINT 2 JUAN] Descomentar cuando exista FullHeal en RunManager:
-                // RunManager.Instance.FullHeal();
-                Debug.Log("[Pendiente Sprint 2] Curación completa aplicada.");
+                RunManager.Instance.FullHeal();
                 break;
         }
     }

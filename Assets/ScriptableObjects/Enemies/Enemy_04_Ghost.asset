@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e21df8da99427f16ae8002ac98b21ea, type: 3}
+  m_Name: Enemy_04_Ghost
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyData
+  enemyName: Ghost
+  enemyPrefab: {fileID: 2653886199082490690, guid: 64bd9f78ca2f07f42a1aa1a080dd1985, type: 3}
+  maxHP: 52
+  minAttackDamage: 6
+  maxAttackDamage: 9
+  coinReward: 30
+  minHeavyDamage: 11
+  maxHeavyDamage: 13
+  heavyAttackChance: 0.3
+  healAmount: 15
+  maxHealsPerBattle: 1
+  healWhenBelowHPPercent: 0.25
+  battleBackground: {fileID: -5204657722025791580, guid: dd96fb982089df14a81c699d0be5a9a4, type: 3}
+  spawnYOffset: 0.55
+  attackTrigger: Attack1
+  heavyAttackTrigger: JumpAttack

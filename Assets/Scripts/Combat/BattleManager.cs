@@ -1,7 +1,6 @@
-using UnityEngine;
 using System;
 using System.Collections;
-
+using UnityEngine;
 
 public enum BattleState
 {
@@ -17,9 +16,13 @@ public class BattleManager : MonoBehaviour
     [Header("Escena y Animaciones")]
     [SerializeField] private Transform enemySpawnPoint;
     [SerializeField] private Animator playerAnimator;
+    [SerializeField, Range(0f, 1f)] private float lowHealthThreshold = 0.3f;
 
-    [Header("Tiempos")]
-    [SerializeField] private float turnDelay = 0.7f;
+    [Header("Pausas entre Animaciones")]
+    [SerializeField] private float attackWindupDelay = 0.35f;
+    [SerializeField] private float afterHitDelay = 0.65f;
+    [SerializeField] private float beforeEnemyTurnDelay = 0.45f;
+    [SerializeField] private float deathDelay = 1.1f;
 
     public BattleState State { get; private set; } = BattleState.Idle;
     public EnemyData CurrentEnemy { get; private set; }
@@ -28,13 +31,24 @@ public class BattleManager : MonoBehaviour
 
     private GameObject currentEnemyInstance;
     private Animator enemyAnimator;
+    private BossController bossController;
+    private int enemyHealsRemaining;
 
-    // Eventos para conectar luego con la UI y Tienda de Lázaro
+    // Eventos para UIManager (Lázaro)
     public event Action<bool> OnTurnChanged;
     public event Action OnBattleUpdated;
+    public event Action<int, int> OnFuryChanged;
+    public event Action<string> OnCombatLog;
     public event Action OnOpenShop;
     public event Action OnGameOver;
     public event Action OnRunVictory;
+
+    public void ResetPlayerAnimator()
+    {
+        if (playerAnimator == null) return;
+        playerAnimator.Rebind();
+        playerAnimator.Update(0f);
+    }
 
     public void StartBattle(EnemyData enemyData)
     {
@@ -42,15 +56,17 @@ public class BattleManager : MonoBehaviour
 
         CurrentEnemy = enemyData;
         EnemyCurrentHP = enemyData.maxHP;
+        enemyHealsRemaining = enemyData.maxHealsPerBattle;
 
         SpawnEnemyVisual(enemyData);
+        UpdatePlayerLowHealthAnim();
 
         State = BattleState.PlayerTurn;
         OnBattleUpdated?.Invoke();
+        NotifyFuryChanged();
         OnTurnChanged?.Invoke(true);
 
-        Debug.Log($"[COMBATE {RunManager.Instance.CurrentBattleIndex + 1}/{RunManager.Instance.TotalBattles}] " +
-                  $"¡Aparece {CurrentEnemy.enemyName} ({EnemyCurrentHP} HP)! Tu turno.");
+        LogCombat($"¡Aparece {CurrentEnemy.enemyName} ({EnemyCurrentHP} HP)!");
     }
 
     private void SpawnEnemyVisual(EnemyData enemyData)
@@ -59,6 +75,7 @@ public class BattleManager : MonoBehaviour
             Destroy(currentEnemyInstance);
 
         enemyAnimator = null;
+        bossController = null;
 
         if (enemyData.enemyPrefab != null && enemySpawnPoint != null)
         {
@@ -69,57 +86,112 @@ public class BattleManager : MonoBehaviour
                 enemySpawnPoint
             );
             enemyAnimator = currentEnemyInstance.GetComponentInChildren<Animator>();
+            bossController = currentEnemyInstance.GetComponentInChildren<BossController>();
         }
     }
 
-    // Llamar desde el botón "Atacar"
     public void OnAttackButton()
     {
         if (State != BattleState.PlayerTurn) return;
-        StartCoroutine(PlayerAttackRoutine());
+        StartCoroutine(PlayerAttackRoutine(isHeavy: false));
     }
 
-    // Llamar desde el botón "Curar"
+    public void OnHeavyAttackButton()
+    {
+        if (State != BattleState.PlayerTurn) return;
+        if (!RunManager.Instance.HasFullFury) return;
+
+        StartCoroutine(PlayerAttackRoutine(isHeavy: true));
+    }
+
     public void OnHealButton()
     {
         if (State != BattleState.PlayerTurn) return;
 
+        int hpBefore = RunManager.Instance.CurrentHP;
         if (!RunManager.Instance.TryUsePotion())
         {
-            Debug.Log("No te quedan pociones.");
+            LogCombat("No te quedan pociones.");
             return;
         }
 
+        int healed = RunManager.Instance.CurrentHP - hpBefore;
+
+        if (RunManager.Instance.Fury > 0)
+        {
+            RunManager.Instance.ResetFury();
+            NotifyFuryChanged();
+        }
+
+        UpdatePlayerLowHealthAnim();
         OnBattleUpdated?.Invoke();
-        Debug.Log($"Te curas. HP: {RunManager.Instance.CurrentHP}/{RunManager.Instance.MaxHP} | " +
-                  $"Pociones: {RunManager.Instance.Potions}");
+        LogCombat($"Te curas +{healed} HP (Furor reiniciado).");
 
         StartCoroutine(EndPlayerTurnRoutine());
     }
 
-    private IEnumerator PlayerAttackRoutine()
+    private IEnumerator PlayerAttackRoutine(bool isHeavy)
     {
         State = BattleState.EnemyTurn;
         OnTurnChanged?.Invoke(false);
 
-        if (playerAnimator != null) playerAnimator.SetTrigger("Attack");
-
-        int damage = RunManager.Instance.AttackDamage;
-        EnemyCurrentHP = Mathf.Max(0, EnemyCurrentHP - damage);
-
-        if (enemyAnimator != null) enemyAnimator.SetTrigger("Hit");
-
-        OnBattleUpdated?.Invoke();
-        Debug.Log($"Atacas por {damage} de daño. {CurrentEnemy.enemyName}: {EnemyCurrentHP}/{EnemyMaxHP} HP");
-
-        yield return new WaitForSeconds(turnDelay);
-
-        if (EnemyCurrentHP <= 0)
+        int damage;
+        if (isHeavy)
         {
-            HandleBattleWon();
+            damage = RunManager.Instance.GetRandomHeavyAttackDamage();
+            RunManager.Instance.ResetFury();
+            TriggerAnim(playerAnimator, "JumpAttack", "Attack");
         }
         else
         {
+            damage = RunManager.Instance.GetRandomAttackDamage();
+
+            if (RunManager.Instance.HasFullFury)
+                RunManager.Instance.ResetFury();
+            else
+                RunManager.Instance.AddFury(1);
+
+            TriggerAnim(playerAnimator, "Attack");
+        }
+
+        NotifyFuryChanged();
+
+        yield return new WaitForSeconds(attackWindupDelay);
+
+        EnemyCurrentHP = Mathf.Max(0, EnemyCurrentHP - damage);
+
+        bool interruptedBoss = false;
+        if (bossController != null)
+        {
+            interruptedBoss = bossController.OnPlayerAttackReaction(isHeavy, EnemyCurrentHP, EnemyMaxHP, LogCombat);
+        }
+        else
+        {
+            TriggerAnim(enemyAnimator, "Hit");
+        }
+
+        OnBattleUpdated?.Invoke();
+
+        if (interruptedBoss)
+        {
+            LogCombat($"¡ATAQUE FUERTE ({damage} daño)! ¡Aturdes al {CurrentEnemy.enemyName} e interrumpes su ataque!");
+        }
+        else
+        {
+            LogCombat(isHeavy
+                ? $"¡ATAQUE FUERTE! Haces {damage} de daño a {CurrentEnemy.enemyName}."
+                : $"Atacas a {CurrentEnemy.enemyName} por {damage} de daño.");
+        }
+
+        yield return new WaitForSeconds(afterHitDelay);
+
+        if (EnemyCurrentHP <= 0)
+        {
+            StartCoroutine(HandleBattleWonRoutine());
+        }
+        else
+        {
+            yield return new WaitForSeconds(beforeEnemyTurnDelay);
             StartCoroutine(EnemyTurnRoutine());
         }
     }
@@ -129,62 +201,159 @@ public class BattleManager : MonoBehaviour
         State = BattleState.EnemyTurn;
         OnTurnChanged?.Invoke(false);
 
-        yield return new WaitForSeconds(turnDelay);
+        yield return new WaitForSeconds(afterHitDelay + beforeEnemyTurnDelay);
         StartCoroutine(EnemyTurnRoutine());
     }
 
     private IEnumerator EnemyTurnRoutine()
     {
-        if (enemyAnimator != null) enemyAnimator.SetTrigger("Attack");
+        if (bossController != null)
+        {
+            yield return StartCoroutine(bossController.ExecuteBossTurn(ApplyEnemyDamageToPlayer, LogCombat));
+        }
+        else
+        {
+            bool canHeal = enemyHealsRemaining > 0
+                && EnemyCurrentHP < EnemyMaxHP
+                && EnemyMaxHP > 0
+                && (float)EnemyCurrentHP / EnemyMaxHP <= CurrentEnemy.healWhenBelowHPPercent;
 
-        int enemyDamage = CurrentEnemy.attackDamage;
-        RunManager.Instance.TakeDamage(enemyDamage);
+            if (canHeal && UnityEngine.Random.value < 0.5f)
+            {
+                enemyHealsRemaining--;
+                int hpBefore = EnemyCurrentHP;
+                EnemyCurrentHP = Mathf.Min(EnemyMaxHP, EnemyCurrentHP + CurrentEnemy.healAmount);
+                int healed = EnemyCurrentHP - hpBefore;
 
-        if (playerAnimator != null) playerAnimator.SetTrigger("Hit");
+                OnBattleUpdated?.Invoke();
+                LogCombat($"{CurrentEnemy.enemyName} se cura +{healed} HP.");
 
-        OnBattleUpdated?.Invoke();
-        Debug.Log($"{CurrentEnemy.enemyName} te ataca por {enemyDamage}. Tu HP: {RunManager.Instance.CurrentHP}/{RunManager.Instance.MaxHP}");
+                yield return new WaitForSeconds(afterHitDelay);
+            }
+            else
+            {
+                bool useHeavy = UnityEngine.Random.value < CurrentEnemy.heavyAttackChance;
+                int enemyDamage = useHeavy
+                    ? UnityEngine.Random.Range(CurrentEnemy.minHeavyDamage, CurrentEnemy.maxHeavyDamage + 1)
+                    : UnityEngine.Random.Range(CurrentEnemy.minAttackDamage, CurrentEnemy.maxAttackDamage + 1);
 
-        yield return new WaitForSeconds(turnDelay);
+                string trigger = useHeavy ? CurrentEnemy.heavyAttackTrigger : CurrentEnemy.attackTrigger;
+                TriggerAnim(enemyAnimator, trigger, "Attack", "Attack1");
+
+                yield return new WaitForSeconds(attackWindupDelay);
+
+                string hitMsg = useHeavy
+                    ? $"¡{CurrentEnemy.enemyName} lanza ataque fuerte ({enemyDamage} daño)!"
+                    : $"{CurrentEnemy.enemyName} te ataca por {enemyDamage} de daño.";
+
+                ApplyEnemyDamageToPlayer(enemyDamage, hitMsg);
+
+                yield return new WaitForSeconds(afterHitDelay);
+            }
+        }
 
         if (RunManager.Instance.CurrentHP <= 0)
         {
-            HandleBattleLost();
+            StartCoroutine(HandleBattleLostRoutine());
         }
         else
         {
             State = BattleState.PlayerTurn;
             OnTurnChanged?.Invoke(true);
-            Debug.Log("Tu turno.");
         }
     }
 
-    private void HandleBattleWon()
+    private void ApplyEnemyDamageToPlayer(int enemyDamage, string logMessage)
+    {
+        RunManager.Instance.TakeDamage(enemyDamage);
+        TriggerAnim(playerAnimator, "Hit");
+        UpdatePlayerLowHealthAnim();
+        OnBattleUpdated?.Invoke();
+        LogCombat(logMessage);
+    }
+
+    private IEnumerator HandleBattleWonRoutine()
     {
         State = BattleState.Won;
-        if (enemyAnimator != null) enemyAnimator.SetTrigger("Die");
+        if (bossController != null)
+            bossController.PlayDeath();
+        else
+            TriggerAnim(enemyAnimator, "Die");
 
         RunManager.Instance.AddCoins(CurrentEnemy.coinReward);
         OnBattleUpdated?.Invoke();
+        LogCombat($"¡{CurrentEnemy.enemyName} derrotado! (+{CurrentEnemy.coinReward} monedas)");
+
+        yield return new WaitForSeconds(deathDelay);
+
+        if (currentEnemyInstance != null)
+        {
+            Destroy(currentEnemyInstance);
+            currentEnemyInstance = null;
+            enemyAnimator = null;
+            bossController = null;
+        }
 
         if (RunManager.Instance.IsLastBattle)
-        {
-            Debug.Log("¡VICTORIA FINAL! Has completado todos los combates.");
             OnRunVictory?.Invoke();
-        }
         else
-        {
-            Debug.Log($"¡Combate ganado! +{CurrentEnemy.coinReward} monedas (Total: {RunManager.Instance.Coins}).");
             OnOpenShop?.Invoke();
+    }
+
+    private IEnumerator HandleBattleLostRoutine()
+    {
+        State = BattleState.Lost;
+        TriggerAnim(playerAnimator, "Die");
+        LogCombat("Has caído en combate...");
+
+        yield return new WaitForSeconds(deathDelay);
+
+        OnGameOver?.Invoke();
+    }
+
+    private void UpdatePlayerLowHealthAnim()
+    {
+        if (playerAnimator == null || RunManager.Instance == null) return;
+
+        bool isLow = RunManager.Instance.MaxHP > 0
+            && (float)RunManager.Instance.CurrentHP / RunManager.Instance.MaxHP <= lowHealthThreshold;
+
+        if (HasParameter(playerAnimator, "IsLowHealth"))
+            playerAnimator.SetBool("IsLowHealth", isLow);
+    }
+
+    private void TriggerAnim(Animator anim, params string[] candidateTriggers)
+    {
+        if (anim == null) return;
+
+        foreach (string trig in candidateTriggers)
+        {
+            if (!string.IsNullOrEmpty(trig) && HasParameter(anim, trig))
+            {
+                anim.SetTrigger(trig);
+                return;
+            }
         }
     }
 
-    private void HandleBattleLost()
+    private bool HasParameter(Animator anim, string paramName)
     {
-        State = BattleState.Lost;
-        if (playerAnimator != null) playerAnimator.SetTrigger("Die");
+        foreach (AnimatorControllerParameter p in anim.parameters)
+        {
+            if (p.name == paramName) return true;
+        }
+        return false;
+    }
 
-        Debug.Log("Has muerto... Fin de la run.");
-        OnGameOver?.Invoke();
+    private void NotifyFuryChanged()
+    {
+        if (RunManager.Instance != null)
+            OnFuryChanged?.Invoke(RunManager.Instance.Fury, RunManager.Instance.MaxFury);
+    }
+
+    private void LogCombat(string message)
+    {
+        Debug.Log(message);
+        OnCombatLog?.Invoke(message);
     }
 }

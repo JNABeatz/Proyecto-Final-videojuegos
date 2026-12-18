@@ -1,16 +1,25 @@
-using UnityEngine;
 using System;
+using UnityEngine;
 
 public class RunManager : MonoBehaviour
 {
     public static RunManager Instance { get; private set; }
 
+    [Header("Inicio de Partida")]
+    [Tooltip("Desmarcar en TestUI (arranca desde Start_Panel). Marcar solo en escenas sin menú inicio.")]
+    [SerializeField] private bool startRunOnStart = false;
+
     [Header("Stats Iniciales del Jugador")]
-    [SerializeField] private int initialMaxHP = 30;
-    [SerializeField] private int initialAttackDamage = 6;
+    [SerializeField] private int initialMaxHP = 35;
+    [SerializeField] private int initialAttackDamage = 7;
+    [SerializeField] private int damageVariance = 1; // Daño random: AttackDamage +- variance
+    [SerializeField] private float heavyAttackMultiplier = 2.2f;
     [SerializeField] private int initialCoins = 0;
     [SerializeField] private int initialPotions = 2;
-    [SerializeField] private int initialHealAmount = 12;
+    [SerializeField] private int initialHealAmount = 15;
+
+    [Header("Fase de Furor")]
+    [SerializeField] private int maxFury = 3;
 
     [Header("Progresión de Combates")]
     [SerializeField] private EnemyData[] enemies;
@@ -25,6 +34,10 @@ public class RunManager : MonoBehaviour
     public int Potions { get; private set; }
     public int HealAmount { get; private set; }
     public int CurrentBattleIndex { get; private set; }
+
+    public int Fury { get; private set; }
+    public int MaxFury => maxFury;
+    public bool HasFullFury => Fury >= maxFury;
 
     public int TotalBattles => enemies != null ? enemies.Length : 0;
     public bool IsLastBattle => CurrentBattleIndex >= TotalBattles - 1;
@@ -45,7 +58,8 @@ public class RunManager : MonoBehaviour
 
     private void Start()
     {
-        ResetRun();
+        if (startRunOnStart)
+            ResetRun();
     }
 
     public void ResetRun()
@@ -57,8 +71,11 @@ public class RunManager : MonoBehaviour
         Potions = initialPotions;
         HealAmount = initialHealAmount;
         CurrentBattleIndex = 0;
+        Fury = 0;
 
         OnStatsChanged?.Invoke();
+        if (battleManager != null)
+            battleManager.ResetPlayerAnimator();
         StartCurrentBattle();
     }
 
@@ -81,6 +98,28 @@ public class RunManager : MonoBehaviour
         {
             Debug.LogWarning("Falta asignar BattleManager o enemigos en RunManager.");
         }
+    }
+
+    public int GetRandomAttackDamage()
+    {
+        int min = Mathf.Max(1, AttackDamage - damageVariance);
+        int max = Mathf.Max(min, AttackDamage + damageVariance);
+        return UnityEngine.Random.Range(min, max + 1);
+    }
+
+    public int GetRandomHeavyAttackDamage()
+    {
+        return Mathf.Max(1, Mathf.RoundToInt(GetRandomAttackDamage() * heavyAttackMultiplier));
+    }
+
+    public void AddFury(int amount = 1)
+    {
+        Fury = Mathf.Clamp(Fury + amount, 0, maxFury);
+    }
+
+    public void ResetFury()
+    {
+        Fury = 0;
     }
 
     public void TakeDamage(int amount)
@@ -130,6 +169,18 @@ public class RunManager : MonoBehaviour
     public void AddPotions(int amount)
     {
         Potions += amount;
+        OnStatsChanged?.Invoke();
+    }
+
+    public void UpgradeHealAmount(int bonus)
+    {
+        HealAmount += bonus;
+        OnStatsChanged?.Invoke();
+    }
+
+    public void FullHeal()
+    {
+        CurrentHP = MaxHP;
         OnStatsChanged?.Invoke();
     }
 }
