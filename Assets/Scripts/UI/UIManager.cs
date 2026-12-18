@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -8,14 +9,25 @@ public class UIManager : MonoBehaviour
     [SerializeField] private BattleManager battleManager;
 
     [Header("Paneles")]
+    [SerializeField] private GameObject startPanel;
     [SerializeField] private GameObject hudPanel;
     [SerializeField] private ShopManager shopManager;
     [SerializeField] private GameObject gameOverPanel;
     [SerializeField] private GameObject victoryPanel;
 
+    [Header("Pantalla de Inicio")]
+    [SerializeField] private Button playButton;
+    [SerializeField] private Button quitButton;
+
     [Header("HUD - Jugador")]
     [SerializeField] private Slider playerHealthBar;
     [SerializeField] private TMP_Text playerHealthText;
+
+    [Header("HUD - Furor")]
+    [SerializeField] private Slider furyBar;
+    [SerializeField] private TMP_Text furyText;
+    [SerializeField] private Color heavyReadyColor = new Color(1f, 0.72f, 0.15f, 1f);
+    [SerializeField] private Color heavyNormalColor = Color.white;
 
     [Header("HUD - Enemigo")]
     [SerializeField] private Slider enemyHealthBar;
@@ -28,20 +40,36 @@ public class UIManager : MonoBehaviour
     [SerializeField] private TMP_Text potionsText;
     [SerializeField] private TMP_Text damageText;
 
+    [Header("HUD - Historial de Combate")]
+    [SerializeField] private TMP_Text combatLogText;
+    [SerializeField] private int maxLogLines = 5;
+
     [Header("Botones de Combate")]
     [SerializeField] private Button attackButton;
+    [SerializeField] private Button heavyAttackButton;
     [SerializeField] private Button healButton;
 
     [Header("Botones de Fin de Run")]
     [SerializeField] private Button restartButton;
     [SerializeField] private Button playAgainButton;
 
+    private readonly Queue<string> logLines = new Queue<string>();
     private bool isPlayerTurn = true;
+    private bool isFuryFull = false;
 
     private void Awake()
     {
+        if (playButton != null)
+            playButton.onClick.AddListener(HandlePlayGame);
+
+        if (quitButton != null)
+            quitButton.onClick.AddListener(HandleQuitGame);
+
         if (attackButton != null)
             attackButton.onClick.AddListener(HandleAttackClicked);
+
+        if (heavyAttackButton != null)
+            heavyAttackButton.onClick.AddListener(HandleHeavyAttackClicked);
 
         if (healButton != null)
             healButton.onClick.AddListener(HandleHealClicked);
@@ -52,7 +80,7 @@ public class UIManager : MonoBehaviour
         if (playAgainButton != null)
             playAgainButton.onClick.AddListener(HandleRestartRun);
 
-        ShowHUD();
+        ShowStart();
     }
 
     private void Start()
@@ -71,6 +99,10 @@ public class UIManager : MonoBehaviour
             battleManager.OnGameOver += ShowGameOver;
             battleManager.OnRunVictory += ShowVictory;
 
+            // [SPRINT 2 JUAN] Descomentar estas 2 líneas cuando Juan suba Furor y CombatLog:
+            // battleManager.OnFuryChanged += UpdateFuryBar;
+            // battleManager.OnCombatLog += AddCombatLog;
+
             isPlayerTurn = battleManager.State == BattleState.PlayerTurn;
         }
         else
@@ -81,7 +113,7 @@ public class UIManager : MonoBehaviour
         if (shopManager != null)
             shopManager.OnShopClosed += ShowHUD;
 
-        // Refresco inicial garantizado por si RunManager.Start() se ejecutó antes
+        UpdateFuryBar(0, 3);
         RefreshPlayerStats();
         RefreshBattleUI();
         RefreshActionButtons();
@@ -99,16 +131,51 @@ public class UIManager : MonoBehaviour
             battleManager.OnOpenShop -= ShowShop;
             battleManager.OnGameOver -= ShowGameOver;
             battleManager.OnRunVictory -= ShowVictory;
+
+            // [SPRINT 2 JUAN] Descomentar al activar los eventos de arriba:
+            // battleManager.OnFuryChanged -= UpdateFuryBar;
+            // battleManager.OnCombatLog -= AddCombatLog;
         }
 
         if (shopManager != null)
             shopManager.OnShopClosed -= ShowHUD;
     }
 
+    private void HandlePlayGame()
+    {
+        ClearCombatLog();
+        UpdateFuryBar(0, 3);
+        ShowHUD();
+
+        if (RunManager.Instance != null)
+            RunManager.Instance.ResetRun();
+
+        AddCombatLog("¡Comienza la aventura!");
+    }
+
+    private void HandleQuitGame()
+    {
+        Debug.Log("Saliendo del juego...");
+        Application.Quit();
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif
+    }
+
     private void HandleAttackClicked()
     {
         if (battleManager != null)
             battleManager.OnAttackButton();
+    }
+
+    private void HandleHeavyAttackClicked()
+    {
+        if (battleManager == null) return;
+
+        // [SPRINT 2 JUAN] Descomentar cuando exista OnHeavyAttackButton en BattleManager:
+        // battleManager.OnHeavyAttackButton();
+        Debug.Log("Ataque Fuerte pulsado (pendiente de conectar con BattleManager Sprint 2).");
     }
 
     private void HandleHealClicked()
@@ -119,6 +186,8 @@ public class UIManager : MonoBehaviour
 
     private void HandleRestartRun()
     {
+        ClearCombatLog();
+        UpdateFuryBar(0, 3);
         ShowHUD();
 
         if (RunManager.Instance != null)
@@ -129,6 +198,41 @@ public class UIManager : MonoBehaviour
     {
         isPlayerTurn = playerTurn;
         RefreshActionButtons();
+    }
+
+    public void UpdateFuryBar(int current, int max)
+    {
+        isFuryFull = max > 0 && current >= max;
+
+        if (furyBar != null)
+        {
+            furyBar.maxValue = max > 0 ? max : 3;
+            furyBar.value = Mathf.Clamp(current, 0, furyBar.maxValue);
+        }
+
+        if (furyText != null)
+            furyText.text = $"Furor: {current} / {max}";
+
+        RefreshActionButtons();
+    }
+
+    public void AddCombatLog(string msg)
+    {
+        if (string.IsNullOrWhiteSpace(msg)) return;
+
+        logLines.Enqueue(msg);
+        while (logLines.Count > maxLogLines)
+            logLines.Dequeue();
+
+        if (combatLogText != null)
+            combatLogText.text = string.Join("\n", logLines);
+    }
+
+    public void ClearCombatLog()
+    {
+        logLines.Clear();
+        if (combatLogText != null)
+            combatLogText.text = string.Empty;
     }
 
     private void RefreshPlayerStats()
@@ -182,21 +286,37 @@ public class UIManager : MonoBehaviour
     {
         bool hasPotions = RunManager.Instance != null && RunManager.Instance.Potions > 0;
 
+        // [SPRINT 2 JUAN] Cuando Juan suba HasFullFury, cambia la línea siguiente por:
+        // bool canHeavyAttack = isPlayerTurn && RunManager.Instance != null && RunManager.Instance.HasFullFury;
+        bool canHeavyAttack = isPlayerTurn && isFuryFull;
+
         if (attackButton != null)
             attackButton.interactable = isPlayerTurn;
+
+        if (heavyAttackButton != null)
+        {
+            heavyAttackButton.interactable = canHeavyAttack;
+            if (heavyAttackButton.image != null)
+                heavyAttackButton.image.color = canHeavyAttack ? heavyReadyColor : heavyNormalColor;
+        }
 
         if (healButton != null)
             healButton.interactable = isPlayerTurn && hasPotions;
     }
 
+    public void ShowStart()
+    {
+        SetPanels(start: true, hud: false, shop: false, gameOver: false, victory: false);
+    }
+
     public void ShowHUD()
     {
-        SetPanels(hud: true, shop: false, gameOver: false, victory: false);
+        SetPanels(start: false, hud: true, shop: false, gameOver: false, victory: false);
     }
 
     public void ShowShop()
     {
-        SetPanels(hud: false, shop: true, gameOver: false, victory: false);
+        SetPanels(start: false, hud: false, shop: true, gameOver: false, victory: false);
 
         if (shopManager != null)
             shopManager.RefreshUI();
@@ -204,16 +324,17 @@ public class UIManager : MonoBehaviour
 
     public void ShowGameOver()
     {
-        SetPanels(hud: false, shop: false, gameOver: true, victory: false);
+        SetPanels(start: false, hud: false, shop: false, gameOver: true, victory: false);
     }
 
     public void ShowVictory()
     {
-        SetPanels(hud: false, shop: false, gameOver: false, victory: true);
+        SetPanels(start: false, hud: false, shop: false, gameOver: false, victory: true);
     }
 
-    private void SetPanels(bool hud, bool shop, bool gameOver, bool victory)
+    private void SetPanels(bool start, bool hud, bool shop, bool gameOver, bool victory)
     {
+        if (startPanel != null) startPanel.SetActive(start);
         if (hudPanel != null) hudPanel.SetActive(hud);
         if (shopManager != null) shopManager.gameObject.SetActive(shop);
         if (gameOverPanel != null) gameOverPanel.SetActive(gameOver);
