@@ -34,6 +34,11 @@ public class BattleManager : MonoBehaviour
     private BossController bossController;
     private int enemyHealsRemaining;
 
+    private string PlayerName =>
+        (RunManager.Instance != null && !string.IsNullOrEmpty(RunManager.Instance.PlayerName))
+            ? RunManager.Instance.PlayerName
+            : "Héroe";
+
     // Eventos para UIManager (Lázaro)
     public event Action<bool> OnTurnChanged;
     public event Action OnBattleUpdated;
@@ -111,7 +116,7 @@ public class BattleManager : MonoBehaviour
         int hpBefore = RunManager.Instance.CurrentHP;
         if (!RunManager.Instance.TryUsePotion())
         {
-            LogCombat("No te quedan pociones.");
+            LogCombat($"{PlayerName} no tiene pociones.");
             return;
         }
 
@@ -125,7 +130,7 @@ public class BattleManager : MonoBehaviour
 
         UpdatePlayerLowHealthAnim();
         OnBattleUpdated?.Invoke();
-        LogCombat($"Te curas +{healed} HP (Furor reiniciado).");
+        LogCombat($"{PlayerName} se cura +{healed} HP (Furor reiniciado).");
 
         StartCoroutine(EndPlayerTurnRoutine());
     }
@@ -174,13 +179,13 @@ public class BattleManager : MonoBehaviour
 
         if (interruptedBoss)
         {
-            LogCombat($"¡ATAQUE FUERTE ({damage} daño)! ¡Aturdes al {CurrentEnemy.enemyName} e interrumpes su ataque!");
+            LogCombat($"¡ATAQUE FUERTE ({damage} daño)! ¡{PlayerName} aturde a {CurrentEnemy.enemyName} e interrumpe su ataque!");
         }
         else
         {
             LogCombat(isHeavy
-                ? $"¡ATAQUE FUERTE! Haces {damage} de daño a {CurrentEnemy.enemyName}."
-                : $"Atacas a {CurrentEnemy.enemyName} por {damage} de daño.");
+                ? $"¡ATAQUE FUERTE! {PlayerName} hace {damage} de daño a {CurrentEnemy.enemyName}."
+                : $"{PlayerName} ataca a {CurrentEnemy.enemyName} por {damage} de daño.");
         }
 
         yield return new WaitForSeconds(afterHitDelay);
@@ -243,8 +248,8 @@ public class BattleManager : MonoBehaviour
                 yield return new WaitForSeconds(attackWindupDelay);
 
                 string hitMsg = useHeavy
-                    ? $"¡{CurrentEnemy.enemyName} lanza ataque fuerte ({enemyDamage} daño)!"
-                    : $"{CurrentEnemy.enemyName} te ataca por {enemyDamage} de daño.";
+                    ? $"¡{CurrentEnemy.enemyName} lanza ataque fuerte a {PlayerName} ({enemyDamage} daño)!"
+                    : $"{CurrentEnemy.enemyName} ataca a {PlayerName} por {enemyDamage} de daño.";
 
                 ApplyEnemyDamageToPlayer(enemyDamage, hitMsg);
 
@@ -282,7 +287,7 @@ public class BattleManager : MonoBehaviour
 
         RunManager.Instance.AddCoins(CurrentEnemy.coinReward);
         OnBattleUpdated?.Invoke();
-        LogCombat($"¡{CurrentEnemy.enemyName} derrotado! (+{CurrentEnemy.coinReward} monedas)");
+        LogCombat($"¡{PlayerName} derrota a {CurrentEnemy.enemyName}! (+{CurrentEnemy.coinReward} monedas)");
 
         yield return new WaitForSeconds(deathDelay);
 
@@ -304,7 +309,7 @@ public class BattleManager : MonoBehaviour
     {
         State = BattleState.Lost;
         TriggerAnim(playerAnimator, "Die");
-        LogCombat("Has caído en combate...");
+        LogCombat($"{PlayerName} ha caído en combate...");
 
         yield return new WaitForSeconds(deathDelay);
 

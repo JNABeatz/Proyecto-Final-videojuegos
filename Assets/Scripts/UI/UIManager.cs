@@ -16,6 +16,7 @@ public class UIManager : MonoBehaviour
     [SerializeField] private GameObject victoryPanel;
 
     [Header("Pantalla de Inicio")]
+    [SerializeField] private TMP_InputField playerNameInput;
     [SerializeField] private Button playButton;
     [SerializeField] private Button quitButton;
 
@@ -59,6 +60,9 @@ public class UIManager : MonoBehaviour
 
     private void Awake()
     {
+        if (playerNameInput == null && startPanel != null)
+            playerNameInput = startPanel.GetComponentInChildren<TMP_InputField>(true);
+
         if (playButton != null)
             playButton.onClick.AddListener(HandlePlayGame);
 
@@ -144,7 +148,14 @@ public class UIManager : MonoBehaviour
         ClearCombatLog();
         UpdateFuryBar(0, 3);
         ShowHUD();
-        AddCombatLog("¡Comienza la aventura!");
+
+        if (RunManager.Instance != null)
+            RunManager.Instance.SetPlayerName(playerNameInput != null ? playerNameInput.text : string.Empty);
+
+        string startMsg = RunManager.Instance != null
+            ? $"¡Comienza la aventura de {RunManager.Instance.PlayerName}!"
+            : "¡Comienza la aventura!";
+        AddCombatLog(startMsg);
 
         if (RunManager.Instance != null)
             RunManager.Instance.ResetRun();

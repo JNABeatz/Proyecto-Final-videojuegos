@@ -9,6 +9,9 @@ public class RunManager : MonoBehaviour
     [Tooltip("Desmarcar en TestUI (arranca desde Start_Panel). Marcar solo en escenas sin menú inicio.")]
     [SerializeField] private bool startRunOnStart = false;
 
+    [Header("Identidad del Jugador")]
+    [SerializeField] private string defaultPlayerName = "Héroe";
+
     [Header("Stats Iniciales del Jugador")]
     [SerializeField] private int initialMaxHP = 35;
     [SerializeField] private int initialAttackDamage = 7;
@@ -27,6 +30,7 @@ public class RunManager : MonoBehaviour
     [Header("Referencias")]
     [SerializeField] private BattleManager battleManager;
 
+    public string PlayerName { get; private set; } = "Héroe";
     public int MaxHP { get; private set; }
     public int CurrentHP { get; private set; }
     public int AttackDamage { get; private set; }
@@ -54,6 +58,14 @@ public class RunManager : MonoBehaviour
             return;
         }
         Instance = this;
+        if (string.IsNullOrWhiteSpace(PlayerName))
+            PlayerName = defaultPlayerName;
+    }
+
+    public void SetPlayerName(string rawName)
+    {
+        string trimmed = rawName != null ? rawName.Trim() : string.Empty;
+        PlayerName = string.IsNullOrEmpty(trimmed) ? defaultPlayerName : trimmed;
     }
 
     private void Start()

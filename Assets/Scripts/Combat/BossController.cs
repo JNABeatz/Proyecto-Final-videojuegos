@@ -34,6 +34,7 @@ public class BossController : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float enragedHPPercent = 0.5f;
 
     [Header("Ajuste de Posición en Arena")]
+    [SerializeField] private float spawnXOffset = -0.35f;
     [SerializeField] private float spawnYOffset = 0.16f;
 
     private static readonly int IsChargingHash = Animator.StringToHash("IsCharging");
@@ -51,6 +52,11 @@ public class BossController : MonoBehaviour
     private Vector3 groundLocalPos;
     private bool justChargedLastTurn;
 
+    private string PlayerName =>
+        (RunManager.Instance != null && !string.IsNullOrEmpty(RunManager.Instance.PlayerName))
+            ? RunManager.Instance.PlayerName
+            : "Héroe";
+
     private void Awake()
     {
         if (animator == null)
@@ -59,7 +65,7 @@ public class BossController : MonoBehaviour
         if (spriteRenderer == null)
             spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
-        transform.localPosition += new Vector3(0f, spawnYOffset, 0f);
+        transform.localPosition += new Vector3(spawnXOffset, spawnYOffset, 0f);
         groundLocalPos = transform.localPosition;
 
         if (animator != null)
@@ -158,7 +164,7 @@ public class BossController : MonoBehaviour
             yield return new WaitForSeconds(comboHitWindup);
 
             int dmg = UnityEngine.Random.Range(comboMinDamage, comboMaxDamage + 1);
-            onDealDamage?.Invoke(dmg, $"Coloso Abisal golpea ({i + 1}/{comboHits}) por {dmg} de daño.");
+            onDealDamage?.Invoke(dmg, $"Coloso Abisal golpea a {PlayerName} ({i + 1}/{comboHits}) por {dmg} de daño.");
 
             if (RunManager.Instance != null && RunManager.Instance.CurrentHP <= 0)
                 break;
@@ -196,7 +202,7 @@ public class BossController : MonoBehaviour
             animator.SetBool(IsGroundedHash, true);
 
         int slamDamage = UnityEngine.Random.Range(slamMinDamage, slamMaxDamage + 1);
-        onDealDamage?.Invoke(slamDamage, $"¡Coloso Abisal cae con Salto Aplastante por {slamDamage} de daño!");
+        onDealDamage?.Invoke(slamDamage, $"¡Coloso Abisal cae sobre {PlayerName} con Salto Aplastante por {slamDamage} de daño!");
 
         yield return new WaitForSeconds(landRecoveryDelay);
     }
