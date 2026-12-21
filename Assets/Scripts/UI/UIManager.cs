@@ -23,6 +23,7 @@ public class UIManager : MonoBehaviour
     [Header("HUD - Jugador")]
     [SerializeField] private Slider playerHealthBar;
     [SerializeField] private TMP_Text playerHealthText;
+    [SerializeField] private TMP_Text playerNameText;
 
     [Header("HUD - Furor")]
     [SerializeField] private Slider furyBar;
@@ -62,6 +63,18 @@ public class UIManager : MonoBehaviour
     {
         if (playerNameInput == null && startPanel != null)
             playerNameInput = startPanel.GetComponentInChildren<TMP_InputField>(true);
+
+        if (playerNameText == null && hudPanel != null)
+        {
+            foreach (TMP_Text tmp in hudPanel.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (tmp.gameObject.name == "PlayerNameText")
+                {
+                    playerNameText = tmp;
+                    break;
+                }
+            }
+        }
 
         if (playButton != null)
             playButton.onClick.AddListener(HandlePlayGame);
@@ -151,6 +164,9 @@ public class UIManager : MonoBehaviour
 
         if (RunManager.Instance != null)
             RunManager.Instance.SetPlayerName(playerNameInput != null ? playerNameInput.text : string.Empty);
+
+        if (playerNameText != null && RunManager.Instance != null)
+            playerNameText.text = RunManager.Instance.PlayerName;
 
         string startMsg = RunManager.Instance != null
             ? $"¡Comienza la aventura de {RunManager.Instance.PlayerName}!"
@@ -253,6 +269,9 @@ public class UIManager : MonoBehaviour
 
         if (playerHealthText != null)
             playerHealthText.text = $"{currentHp} / {maxHp}";
+
+        if (playerNameText != null)
+            playerNameText.text = RunManager.Instance.PlayerName;
 
         if (coinsText != null)
             coinsText.text = $"Monedas: {RunManager.Instance.Coins}";
